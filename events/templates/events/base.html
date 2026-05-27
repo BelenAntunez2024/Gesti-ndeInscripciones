@@ -1,0 +1,117 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}ArenaHub - Plataforma de Inscripciones Deportivas{% endblock %}</title>
+    <!-- FontAwesome para iconos premium -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Estilos Premium de ArenaHub -->
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+    <!-- Barra de Navegación -->
+    <nav class="navbar" id="navbar">
+        <a href="{% url 'event_list' %}" class="nav-brand">
+            <i class="fa-solid fa-circle-nodes"></i> ArenaHub <span>v1.0</span>
+        </a>
+        
+        <ul class="nav-links">
+            <li>
+                <a href="{% url 'event_list' %}" class="nav-link {% if request.resolver_match.url_name == 'event_list' or request.resolver_match.url_name == 'event_detail' %}active{% endif %}">
+                    <i class="fa-solid fa-calendar-days"></i> Eventos
+                </a>
+            </li>
+            {% if user.is_authenticated %}
+                <li>
+                    <a href="{% url 'dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                        <i class="fa-solid fa-gauge-high"></i> Mi Panel
+                    </a>
+                </li>
+            {% endif %}
+        </ul>
+
+        <div class="nav-auth">
+            {% if user.is_authenticated %}
+                <span class="user-greeting" style="margin-right: 1rem; color: var(--text-secondary); font-size: 0.9rem;">
+                    Hola, <strong>{{ user.username }}</strong>
+                </span>
+                
+                <!-- En Django 5, preferible usar un form POST para logout -->
+                <form action="{% url 'logout' %}" method="post" style="display: inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-secondary btn-sm">
+                        <i class="fa-solid fa-right-from-bracket"></i> Salir
+                    </button>
+                </form>
+            {% else %}
+                <a href="{% url 'login' %}" class="btn btn-secondary btn-sm">Iniciar Sesión</a>
+                <a href="{% url 'register' %}" class="btn btn-primary btn-sm">Registrarse</a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <!-- Contenedor de Notificaciones (Toasts) -->
+    {% if messages %}
+        <div class="messages-container" id="messages-container">
+            {% for message in messages %}
+                <div class="message-toast {{ message.tags }}" id="message-{{ forloop.counter }}">
+                    <div style="display: flex; align-items: center; gap: 0.75rem;">
+                        {% if message.tags == 'success' %}
+                            <i class="fa-solid fa-circle-check" style="color: var(--success);"></i>
+                        {% elif message.tags == 'error' %}
+                            <i class="fa-solid fa-circle-exclamation" style="color: var(--danger);"></i>
+                        {% elif message.tags == 'warning' %}
+                            <i class="fa-solid fa-triangle-exclamation" style="color: var(--warning);"></i>
+                        {% else %}
+                            <i class="fa-solid fa-circle-info" style="color: var(--info);"></i>
+                        {% endif %}
+                        <span>{{ message }}</span>
+                    </div>
+                    <button class="close-toast" onclick="closeToast('message-{{ forloop.counter }}')">&times;</button>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <!-- Contenido Principal -->
+    <main class="container">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        <p>&copy; 2026 ArenaHub. Todos los derechos reservados.</p>
+        <p>Desarrollado con <i class="fa-solid fa-heart" style="color: var(--danger); font-size: 0.8rem;"></i> en la Diplomatura.</p>
+    </footer>
+
+    <!-- Scripts básicos de interactividad -->
+    <script>
+        function closeToast(id) {
+            const toast = document.getElementById(id);
+            if (toast) {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100%)';
+                toast.style.transition = 'all 0.4s ease';
+                setTimeout(() => {
+                    toast.remove();
+                }, 400);
+            }
+        }
+
+        // Auto ocultar notificaciones después de 5 segundos
+        document.addEventListener('DOMContentLoaded', () => {
+            const toasts = document.querySelectorAll('.message-toast');
+            toasts.forEach(toast => {
+                setTimeout(() => {
+                    closeToast(toast.id);
+                }, 5000);
+            });
+        });
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

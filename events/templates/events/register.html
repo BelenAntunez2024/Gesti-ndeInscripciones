@@ -1,0 +1,49 @@
+{% extends 'events/base.html' %}
+
+{% block title %}Registrarse - ArenaHub{% endblock %}
+
+{% block content %}
+    <div class="auth-wrapper" style="max-width: 540px;">
+        <div class="auth-header">
+            <h2>Crear Cuenta</h2>
+            <p>Regístrate para inscribirte en los eventos deportivos</p>
+        </div>
+
+        <form method="post" action="{% url 'register' %}">
+            {% csrf_token %}
+            
+            {% if form.non_field_errors %}
+                <div style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: var(--radius-md); padding: 0.75rem 1rem; margin-bottom: 1.5rem;">
+                    {% for error in form.non_field_errors %}
+                        <p style="color: #fca5a5; font-size: 0.85rem; margin: 0;"><i class="fa-solid fa-circle-exclamation"></i> {{ error }}</p>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            {% for field in form %}
+                <div class="form-group">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}
+                        <p class="form-help">{{ field.help_text }}</p>
+                    {% endif %}
+                    {% if field.errors %}
+                        <ul class="form-errors">
+                            {% for error in field.errors %}
+                                <li><i class="fa-solid fa-triangle-exclamation"></i> {{ error }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                </div>
+            {% endfor %}
+
+            <button type="submit" class="btn btn-primary btn-full" style="margin-top: 1rem;">
+                <i class="fa-solid fa-user-plus"></i> Registrarse
+            </button>
+        </form>
+
+        <div class="auth-footer">
+            ¿Ya tienes una cuenta? <a href="{% url 'login' %}">Inicia sesión aquí</a>
+        </div>
+    </div>
+{% endblock %}

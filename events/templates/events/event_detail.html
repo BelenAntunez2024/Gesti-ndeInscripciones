@@ -1,0 +1,147 @@
+{% extends 'events/base.html' %}
+{% load static %}
+
+{% block title %}{{ event.title }} - ArenaHub{% endblock %}
+
+{% block content %}
+    <a href="{% url 'event_list' %}" class="btn btn-secondary btn-sm" style="margin-bottom: 2rem;">
+        <i class="fa-solid fa-arrow-left"></i> Volver a Eventos
+    </a>
+
+    <div class="event-detail-grid">
+        <!-- Columna Principal -->
+        <article class="event-detail-main">
+            <div class="event-detail-banner">
+                {% if event.image %}
+                    <img src="{{ event.image.url }}" alt="{{ event.title }}">
+                {% else %}
+                    <!-- Banner por defecto si no hay imagen -->
+                    <div style="width:100%; height:100%; background: linear-gradient(135deg, #1e1b4b 0%, #311042 100%); display:flex; align-items:center; justify-content:center;">
+                        <i class="fa-solid fa-trophy" style="font-size: 5rem; color: rgba(255,255,255,0.15);"></i>
+                    </div>
+                {% endif %}
+            </div>
+            
+            <div class="event-detail-body">
+                <h1 class="event-detail-title">{{ event.title }}</h1>
+                <div class="event-detail-desc">
+                    {{ event.description|linebreaks }}
+                </div>
+            </div>
+        </article>
+
+        <!-- Columna Lateral (Sidebar) -->
+        <aside class="event-detail-sidebar">
+            <h3 class="sidebar-title">Detalles del Evento</h3>
+            
+            <div class="sidebar-meta-list">
+                <!-- Fecha -->
+                <div class="sidebar-meta-item">
+                    <div class="sidebar-icon-wrapper">
+                        <i class="fa-regular fa-calendar-days fa-lg"></i>
+                    </div>
+                    <div class="sidebar-meta-content">
+                        <h4>Fecha y Hora</h4>
+                        <p>{{ event.date|date:"d \d\e F, Y" }}</p>
+                        <p style="color: var(--text-secondary); font-size: 0.85rem;">{{ event.date|date:"H:i" }} hs</p>
+                    </div>
+                </div>
+
+                <!-- Ubicación -->
+                <div class="sidebar-meta-item">
+                    <div class="sidebar-icon-wrapper">
+                        <i class="fa-solid fa-location-dot fa-lg"></i>
+                    </div>
+                    <div class="sidebar-meta-content">
+                        <h4>Ubicación</h4>
+                        <p>{{ event.location }}</p>
+                    </div>
+                </div>
+
+                <!-- Precio -->
+                <div class="sidebar-meta-item">
+                    <div class="sidebar-icon-wrapper">
+                        <i class="fa-solid fa-receipt fa-lg"></i>
+                    </div>
+                    <div class="sidebar-meta-content">
+                        <h4>Inscripción</h4>
+                        <p style="font-size: 1.25rem; font-weight: 700; color: var(--text-primary);">
+                            {% if event.price == 0 %}
+                                Gratis
+                            {% else %}
+                                ${{ event.price }} <span style="font-size: 0.8rem; color: var(--text-muted);">ARS</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Ocupación / Cupos -->
+                <div class="sidebar-meta-item" style="flex-direction: column; gap: 0.5rem; width: 100%;">
+                    <div style="display: flex; gap: 1rem; align-items: center; width: 100%;">
+                        <div class="sidebar-icon-wrapper">
+                            <i class="fa-solid fa-users fa-lg"></i>
+                        </div>
+                        <div class="sidebar-meta-content">
+                            <h4>Cupos de Inscripción</h4>
+                            <p>{{ event.active_registrations_count }} / {{ event.max_capacity }} <span style="color: var(--text-secondary); font-size: 0.85rem;">ocupados</span></p>
+                        </div>
+                    </div>
+                    
+                    <!-- Barra de progreso ocupación -->
+                    <div style="width: 100%; margin-top: 0.5rem;">
+                        <div class="progress-bar-container" style="height: 8px;">
+                            <div class="progress-bar" style="width: {{ event.occupancy_percentage }}%; {% if event.is_full %}background: var(--danger);{% endif %}"></div>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">
+                            <span>{{ event.available_spots }} disponibles</span>
+                            <span>{{ event.occupancy_percentage }}% ocupado</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel de Acciones -->
+            <div style="margin-top: 2rem;">
+                {% if user.is_authenticated %}
+                    {% if is_registered %}
+                        <!-- Cancelar Inscripción -->
+                        <div style="background: rgba(239, 68, 68, 0.05); border: 1px solid rgba(239, 68, 68, 0.15); border-radius: var(--radius-md); padding: 1.25rem; text-align: center; margin-bottom: 1rem;">
+                            <p style="color: var(--success); font-weight: 600; font-size: 0.95rem; margin-bottom: 0.75rem;">
+                                <i class="fa-solid fa-circle-check"></i> ¡Estás inscrito a este evento!
+                            </p>
+                            <form action="{% url 'cancel_registration' event.pk %}?next=detail" method="post">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-danger btn-full">
+                                    <i class="fa-solid fa-user-minus"></i> Cancelar Inscripción
+                                </button>
+                            </form>
+                        </div>
+                    {% else %}
+                        {% if event.is_full %}
+                            <!-- Evento Lleno -->
+                            <button class="btn btn-secondary btn-full" disabled style="background: rgba(255,255,255,0.03); border-color: transparent;">
+                                <i class="fa-solid fa-ban"></i> Sin Cupos Disponibles
+                            </button>
+                        {% else %}
+                            <!-- Inscribirse -->
+                            <form action="{% url 'register_to_event' event.pk %}" method="post">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-primary btn-full">
+                                    <i class="fa-solid fa-user-plus"></i> Inscribirme Ahora
+                                </button>
+                            </form>
+                        {% endif %}
+                    {% endif %}
+                {% else %}
+                    <!-- Registrarse/Iniciar sesión para continuar -->
+                    <div style="background: rgba(139, 92, 246, 0.05); border: 1px solid rgba(139, 92, 246, 0.15); border-radius: var(--radius-md); padding: 1.25rem; text-align: center;">
+                        <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1rem;">Debes iniciar sesión en tu cuenta para inscribirte a este evento.</p>
+                        <a href="{% url 'login' %}?next={{ request.path }}" class="btn btn-primary btn-full">
+                            <i class="fa-solid fa-right-to-bracket"></i> Iniciar Sesión para Inscribirme
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </aside>
+    </div>
+{% endblock %}
